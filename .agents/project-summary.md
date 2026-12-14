@@ -315,7 +315,7 @@ proxy: {
 
 ✅ **Existe frontend/.env.example** (contenido restringido por política)  
 📍 Define variable: VITE_API_BASE_URL  
-📍 Usada en frontend/src/App.tsx:12: `import.meta.env.VITE_API_BASE_URL ?? ""`  
+📍 Usada en frontend/src/App.tsx:13: `import.meta.env.VITE_API_BASE_URL ?? ""`  
 📍 Propósito: Permite apuntar a backend alternativo en desarrollo
 
 ✅ **Backend NO tiene archivo .env** ni .env.example  
@@ -360,7 +360,7 @@ proxy: {
 📍 backend/app/main.py:8 (allow_origins=["*"])
 
 ✅ **Variable de configuración:** VITE_API_BASE_URL (opcional)  
-📍 frontend/src/App.tsx:12 (import.meta.env.VITE_API_BASE_URL ?? "")
+📍 frontend/src/App.tsx:13 (import.meta.env.VITE_API_BASE_URL ?? "")
 
 ---
 
@@ -404,7 +404,7 @@ allow_headers=["*"],
 ```
 
 ✅ **API Base URL en Frontend:** Configurable vía VITE_API_BASE_URL  
-📍 frontend/src/App.tsx:12
+📍 frontend/src/App.tsx:13
 ```typescript
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "";
 ```
@@ -474,14 +474,14 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "";
 - ✅ Existe: `frontend/.env.example`  
   📍 Referencia en README.md:37-38, README.es.md:43-44
 - ✅ Define variable: `VITE_API_BASE_URL`  
-  📍 Usada en frontend/src/App.tsx:12
+  📍 Usada en frontend/src/App.tsx:13
 - ✅ Backend sigue sin tener .env  
   📍 Verificado: backend/ root no contiene .env*
 
 **Corrección:**  
 ✅ "Existe frontend/.env.example con variable VITE_API_BASE_URL para configurar el backend"  
 📍 frontend/.env.example (contenido restringido por política)  
-📍 Usada en: frontend/src/App.tsx:12 → `import.meta.env.VITE_API_BASE_URL ?? ""`  
+📍 Usada en: frontend/src/App.tsx:13 → `import.meta.env.VITE_API_BASE_URL ?? ""`  
 📍 Propósito: Permite apuntar a backend alternativo o remoto en desarrollo  
 📍 Backend NO tiene archivo .env (genera datos aleatoriamente)
 
