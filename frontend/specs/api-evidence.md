@@ -1,11 +1,19 @@
 # API Evidence - Financial Metrics Dashboard
 
+## Estado de verificación
+
+- ✅ Las etiquetas indican contratos y resultados respaldados por el código del repositorio o por la evidencia viva histórica documentada aquí.
+- ❌ Indica un desajuste entre el requisito y el contrato/implementación existente.
+- ❓ Indica un punto que no se pudo verificar o que sigue abierto.
+- En tablas de parámetros, `❌ No` en la columna «Requerido» significa que el parámetro es opcional; no es una evaluación del contrato.
+- ❓ En esta revisión, `/docs` y `/openapi.json` en `localhost:8000` no respondieron (conexión rechazada, HTTP 000). No se afirma que el servicio actual esté disponible; las capturas fechadas son evidencia histórica.
+
 Verificación exhaustiva de la API backend realizada el 2026-12-14.
 Cada endpoint fue probado con `curl` contra `http://localhost:8000`.
 
 ---
 
-## 1. `GET /api/metrics` - Raw Financial Movements
+## 1. ✅ `GET /api/metrics` - Raw Financial Movements
 
 **Descripción:** Retorna lista de movimientos financieros individuales (transacciones).
 
@@ -57,11 +65,11 @@ $ curl "http://localhost:8000/api/metrics?start_date=2026-01-01&end_date=2026-01
 
 ### Notas
 
-✅ **Filtrado de fechas funciona:** Con `start_date` y `end_date` correctos (rango `2025-12-02` a `2026-11-27`), retorna solo movimientos dentro del rango.
+✅ **Evidencia histórica:** el filtrado de fechas funcionó con `start_date` y `end_date` dentro del rango observado (`2025-12-02` a `2026-11-27`).
 
 ---
 
-## 2. `GET /api/metrics/facets` - Available Filters & Date Range
+## 2. ✅ `GET /api/metrics/facets` - Available Filters & Date Range
 
 **Descripción:** Metadatos sobre qué filtros existen y el rango de fechas disponibles.
 No acepta parámetros.
@@ -98,7 +106,7 @@ No acepta parámetros.
 
 ---
 
-## 3. `GET /api/metrics/summary` - Aggregated by Period
+## 3. ✅ `GET /api/metrics/summary` - Aggregated by Period
 
 **Descripción:** Agrupa movimientos por período (día, semana, mes) con totales.
 
@@ -171,7 +179,7 @@ $ curl "http://localhost:8000/api/metrics/summary?business_type=B2B&group_by=mon
 
 ---
 
-## 4. `GET /api/metrics/categories/top` - Top Categories by Amount
+## 4. ✅ `GET /api/metrics/categories/top` - Top Categories by Amount
 
 **Descripción:** Retorna top N categorías ordenadas por monto total (mayor primero).
 
@@ -267,7 +275,7 @@ $ curl "http://localhost:8000/api/metrics/categories/top?operation_type=outcome&
 
 ---
 
-## 5. `GET /api/metrics/alerts` - Spending Anomalies
+## 5. ✅ `GET /api/metrics/alerts` - Spending Anomalies
 
 **Descripción:** Detecta períodos donde el gasto exceede el promedio histórico por más de un `threshold`.
 
@@ -356,7 +364,7 @@ if increase_ratio > threshold:
 
 ---
 
-## 6. `GET /api/metrics/comparison` - Period-over-Period
+## 6. ✅ `GET /api/metrics/comparison` - Period-over-Period
 
 **Descripción:** Compara métricas netas (income - outcome) entre dos períodos consecutivos.
 
@@ -396,7 +404,7 @@ $ curl "http://localhost:8000/api/metrics/comparison?start_date=2026-05-01&end_d
 
 ---
 
-## 7. `GET /api/metrics/b2b` - B2B Only Movements
+## 7. ✅ `GET /api/metrics/b2b` - B2B Only Movements
 
 **Descripción:** Alias para `/api/metrics` con `business_type=B2B` automático.
 
@@ -436,7 +444,7 @@ $ curl "http://localhost:8000/api/metrics/b2b" | head -20
 
 ---
 
-## 8. `GET /api/metrics/b2c` - B2C Only Movements
+## 8. ✅ `GET /api/metrics/b2c` - B2C Only Movements
 
 **Descripción:** Alias para `/api/metrics` con `business_type=B2C` automático.
 
@@ -535,15 +543,13 @@ $ curl "http://localhost:8000/api/metrics/b2c" | head -20
 |----------|----------------------|-----------------|--------|
 | **Desglose de categorías** | Debe incluir `percent_of_total` en respuesta | ❌ Solo retorna `total_amount` | ⚠️ ALTO |
 
-**Consecuencia:** Frontend debe calcular:
+❌ **Desajuste:** la respuesta no contiene porcentaje. ✅ El frontend debe calcularlo usando el total completo del grupo, no una lista top truncada. Para el límite actual, solicitar hasta 20 resultados:
 ```typescript
-const total = categories.reduce((s, c) => s + c.total_amount, 0);
-categories.forEach(c => {
-  c.percent_of_total = (c.total_amount / total) * 100;
-});
+const groupTotal = allCategories.reduce((sum, item) => sum + item.total_amount, 0);
+const percentOfGroup = (item.total_amount / groupTotal) * 100;
 ```
 
-❌ **Frontend debe hacer el cálculo.**
+❓ Si hubiera más de 20 categorías válidas, el endpoint no garantiza un total completo.
 
 ---
 
@@ -563,7 +569,11 @@ GET /api/metrics/categories/top?operation_type=income  # income
 
 ---
 
-## 🎯 Checklist para Desarrollar las 3 Features
+## ⚠️ Checklist antiguo (OBSOLETO; no usar como especificación vigente)
+
+> ❌ Este checklist contiene una propuesta antigua para Funcionalidad 3 (selector B2B/B2C/Ambos, alternancia o dos gráficos y filtro de categoría). La decisión vigente es dos paneles paralelos y un único gráfico; ver `b2b-b2c-comparison.md`. Se conserva solo como historial.
+>
+> ✅ Los datos de API que aparecen debajo son evidencia histórica; ❓ la disponibilidad actual de `/docs` no pudo verificarse en esta revisión.
 
 ### Feature 1: Filtro por Rango de Fechas
 
@@ -592,7 +602,7 @@ GET /api/metrics/categories/top?operation_type=income  # income
 
 ---
 
-### Feature 3: Comparación B2B vs B2C
+### Feature 3: Comparación B2B vs B2C — propuesta antigua, obsoleta
 
 ✅ **API:**
 - `/api/metrics/summary?business_type=B2B` vs `?business_type=B2C`.
@@ -627,7 +637,7 @@ GET /api/metrics/categories/top?operation_type=income  # income
 ---
 
 **Archivo generado:** 2026-12-14 02:53 UTC  
-**Verificación manual:** ✅ Completada (10+ endpoints testeados)
+**Verificación manual histórica:** ✅ Se probaron 10+ endpoints en la captura fechada; ❓ `/docs` y `/openapi.json` no estuvieron disponibles para repetir esas pruebas en esta revisión.
 
 ---
 
@@ -639,48 +649,48 @@ Esta actualización contrasta las tres funcionalidades solicitadas con `/docs`, 
 
 | Hallazgo | Evidencia |
 |---|---|
-| `/api/metrics` acepta `start_date` y `end_date` opcionales en formato fecha. | OpenAPI vivo: ambos parámetros son `string/date`, `required:false`; implementación en `backend/app/routes.py:248-258`. |
-| `/api/metrics/summary` acepta las mismas fechas y las aplica además de `group_by`, `category`, `operation_type` y `business_type`. | OpenAPI vivo: `start_date`, `end_date` opcionales; implementación en `backend/app/routes.py:268-283`. |
-| `/api/metrics/categories/top` y `/api/metrics/alerts` también aceptan `start_date` y `end_date`. | OpenAPI vivo; parámetros en `backend/app/routes.py:287-303` y `backend/app/routes.py:342-359`. |
-| El rango real puede comprobarse con `facets`. | `curl -i http://localhost:8000/api/metrics/facets` → `200`, `{"operation_types":["income","outcome"],"business_types":["B2B","B2C"],"categories":["administrative","operational","others","sales","suppliers"],"min_date":"2025-12-02","max_date":"2026-11-27"}`. |
-| Los filtros viven son efectivos en un periodo mensual. | `curl -i "http://localhost:8000/api/metrics/summary?group_by=month&start_date=2026-01-01&end_date=2026-01-31"` → `200`, `[{"period":"2026-01","income":99747.17,"outcome":51690.68,"net":48056.49}]`. |
-| El frontend existente no envía rangos de fechas: solo hace fetch de `/api/metrics` sin query. | `frontend/src/App.tsx:13-17`, `frontend/src/App.tsx:29-42`. |
+| ✅ `/api/metrics` acepta `start_date` y `end_date` opcionales en formato fecha. | Contrato histórico y código en `backend/app/routes.py:248-258`; ❓ OpenAPI en vivo no disponible en esta revisión. |
+| ✅ `/api/metrics/summary` acepta fechas y filtros de agrupación/categoría/operación/negocio. | Código en `backend/app/routes.py:268-283`; ❓ OpenAPI en vivo no disponible en esta revisión. |
+| ✅ `/api/metrics/categories/top` y `/api/metrics/alerts` aceptan `start_date` y `end_date`. | Código en `backend/app/routes.py:287-303` y `backend/app/routes.py:342-359`; ❓ OpenAPI en vivo no disponible en esta revisión. |
+| ✅ Una captura histórica de `facets` devolvió rango y listas globales. | La respuesta citada fue obtenida anteriormente; ❓ el servicio actual no respondió al repetir la consulta. |
+| ✅ La captura histórica de `/summary` con fechas devolvió el periodo `2026-01`. | ❓ No se pudo repetir la consulta en vivo en esta revisión. |
+| ❌ El frontend existente no envía rangos de fechas: solo hace fetch de `/api/metrics` sin query. | `frontend/src/App.tsx:13-17`, `frontend/src/App.tsx:29-42`. |
 
 ### 2. Alertas de anomalías
 
 | Hallazgo | Evidencia |
 |---|---|
-| Las alertas usan un promedio acumulativo, no una media móvil de los tres periodos anteriores. | Implementación en `backend/app/routes.py:221-232`: `historical_outcomes` acumula todos los resultados previos y `baseline = sum(historical_outcomes) / len(historical_outcomes)`. |
-| Sí acepta fecha inicial y final. Los nombres son `start_date` y `end_date`. | OpenAPI vivo y firma en `backend/app/routes.py:342-348`. Ambas son opcionales y formato `date`. |
-| Otros parámetros: `threshold`, `group_by`, `business_type`. | `threshold` default `0.3`, `ge=0` y sin máximo; `group_by=month` con `day/week/month`; `business_type=B2B/B2C` opcional. Evidencia en `backend/app/routes.py:342-348`. |
-| La respuesta contiene `period`, `outcome_total`, `baseline_average` e `increase_ratio`. | OpenAPI live: esquema `MetricsAlert`; una respuesta real contiene `{"period":"2026-03","outcome_total":88076.9,"baseline_average":59977.58,"increase_ratio":0.4685}`. |
-| `increase_ratio` es decimal y debe multiplicarse por 100 para mostrar porcentaje. | Ejemplo vivo con `threshold=0.3&group_by=month&start_date=2025-12-02&end_date=2026-11-27` → `200` y ratios como `0.4685`, `0.335`, `0.3118`. |
+| ❌ Las alertas usan un promedio acumulativo, no una media móvil de tres periodos. | Código en `backend/app/routes.py:221-240`. |
+| ✅ El código declara `start_date` y `end_date` opcionales en `/alerts`. | `backend/app/routes.py:342-359`; ❓ OpenAPI actual no pudo comprobarse en vivo. |
+| ✅ El código declara `threshold` default `0.3`, `ge=0`, sin máximo, y `group_by`/`business_type`. | `backend/app/routes.py:343-348`; ❓ OpenAPI actual no pudo comprobarse en vivo. |
+| ✅ El esquema histórico de respuesta incluye `period`, `outcome_total`, `baseline_average` e `increase_ratio`. | ❓ No se volvió a comprobar el esquema vivo en esta revisión. |
+| ✅ La captura histórica muestra `increase_ratio` como decimal. | Multiplicar por 100 para mostrar porcentaje; ❓ no se repitió la petición en vivo. |
 
 ### 3. Comparativa B2B vs B2C
 
 | Hallazgo | Evidencia |
 |---|---|
-| Los endpoints que ofrecen segmento usan el parámetro común `business_type`, con valores `B2B` o `B2C`. | OpenAPI vivo en `/api/metrics/summary`, `/api/metrics/categories/top`, `/api/metrics/comparison` y `/api/metrics/alerts`. Esquema en `backend/app/routes.py:268-348`. |
-| En `/api/metrics/categories/top`, el filtro se envía como `business_type=B2B` o `business_type=B2C`. | Live B2B: `curl -i "http://localhost:8000/api/metrics/categories/top?operation_type=outcome&limit=5&business_type=B2B"` → `200` y `others=127890.6`. Live B2C: `business_type=B2C` → `200` y `others=96537.84`. |
-| `/api/metrics/categories/top` no devuelve `percent_of_total`. | OpenAPI vivo: `TopCategoryItem` solo contiene `category`, `operation_type`, `total_amount`. Live: los elementos no tienen campo de porcentaje. |
-| `/api/metrics/comparison` requiere `start_date` y `end_date` y permite `business_type`. | Live B2B: `{"current_period":29910.26,"previous_period":39062.17,"delta_abs":-9151.91,"delta_pct":-23.43}`. Live B2C: `{"current_period":59676.78,"previous_period":41592.75,"delta_abs":18084.03,"delta_pct":43.48}`. |
-| También existen alias `/api/metrics/b2b` y `/api/metrics/b2c`, pero no son necesarios para segmentar los endpoints con `business_type`. | Implementación en `backend/app/routes.py:362-391`; ambos aceptan los mismos filtros de fechas, categoría y tipo de operación que `/api/metrics`. |
+| ✅ Los endpoints segmentados usan `business_type=B2B` o `business_type=B2C`. | Código en `/summary`, `/categories/top`, `/comparison` y `/alerts`; ❓ OpenAPI actual no pudo comprobarse en vivo. |
+| ✅ `/categories/top` filtra por `business_type`. | Capturas B2B/B2C históricas y código en `backend/app/routes.py:287-303`; ❓ no se repitió en vivo. |
+| ❌ `/categories/top` no devuelve `percent_of_total`. | El modelo actual `TopCategoryItem` solo tiene `category`, `operation_type` y `total_amount`. |
+| ✅ `/api/metrics/comparison` requiere fechas y acepta `business_type` según evidencia histórica/código. | ❓ No se verificó el OpenAPI actual en vivo. |
+| ✅ Existen alias `/api/metrics/b2b` y `/api/metrics/b2c`; no son necesarios para filtrar los endpoints con `business_type`. | Código en `backend/app/routes.py:362-391`. |
 
 ### 4. Qué devuelve facets
 
 | Hallazgo | Evidencia |
 |---|---|
-| `operation_types` contiene `income` y `outcome`. | Respuesta viva de `/api/metrics/facets`: `["income","outcome"]`. |
-| `business_types` contiene `B2B` y `B2C`. | Respuesta viva: `["B2B","B2C"]`. |
-| `categories` es una lista plana de todas las categorías disponibles. | Respuesta viva: `["administrative","operational","others","sales","suppliers"]`; no devuelve categorías separadas por B2B/B2C. |
-| `min_date` y `max_date` definen el rango disponible. | Respuesta viva: `min_date="2025-12-02"`, `max_date="2026-11-27"`. |
+| ✅ `operation_types` contiene `income` y `outcome` en la captura histórica. | ❓ No se pudo repetir la consulta. |
+| ✅ `business_types` contiene `B2B` y `B2C` en la captura histórica. | ❓ No se pudo repetir la consulta. |
+| ✅ `categories` es una lista global plana, no separada por B2B/B2C. | Captura histórica y modelo `MetricsFacets`; ❓ valor vivo actual no comprobado. |
+| ✅ `min_date` y `max_date` definen el rango global en la captura histórica. | ❓ No se pudo repetir la consulta. |
 
 ### Desajustes PM vs API
 
 | Tema | PM / expectativa | API real | Evidencia |
 |---|---|---|---|
-| Baseline de alertas | Media móvil basada en los 3 periodos anteriores. | Promedio acumulativo de todos los periodos anteriores. | `backend/app/routes.py:221-232`; el loop mantiene `historical_outcomes` y divide por su longitud. |
-| Fechas en alertas | Deben aceptarse o seguir funcionando según el contrato de filtro del dashboard. | Sí acepta `start_date` y `end_date`, ambas opcionales. | OpenAPI vivo y `backend/app/routes.py:342-348`; live con ambas fechas devolvió `200`. |
-| Segmentación de categorías | Comparar B2B vs B2C y, posiblemente, recibir porcentajes. | Ambas segmentaciones usan `business_type`; `/categories/top` devuelve solo `total_amount`, sin porcentaje. | Live B2B/B2C con `others` y esquema `TopCategoryItem` en `/openapi.json`. |
-| Facets y categorías por grupo | Esperar rangos y categorías desglosadas por segmento. | Devuelve rango global y una lista global de categorías; no incluye una agrupación separada por B2B/B2C. | Live `/api/metrics/facets` descrito arriba. |
+| ❌ Baseline de alertas | Media móvil basada en los 3 periodos anteriores. | API actual usa promedio acumulativo. | `backend/app/routes.py:221-240`. |
+| ✅ Fechas en alertas | Deben respetar el filtro compartido. | Código acepta `start_date` y `end_date` opcionales. | `backend/app/routes.py:343-359`; ❓ live no comprobado. |
+| ✅ Segmentación de categorías | Comparar B2B vs B2C. | `business_type` filtra `/categories/top`; la respuesta no trae porcentaje. | Modelo y ruta; ❓ live no comprobado. |
+| ✅ Facets y categorías por grupo | Rango y categorías globales. | `facets` contiene rango global/lista global, no categorías segmentadas. | Código/modelo; ❓ valores live actuales no comprobados. |
 | Fetch existente | El frontend debe conocer las nuevas capacidades del dashboard. | Solo existe el fetch de `/api/metrics` sin parámetros ni llamadas a facets, summary, alerts, comparación o categorías/top. | `frontend/src/App.tsx:13-17`, `frontend/src/App.tsx:29-42`. |

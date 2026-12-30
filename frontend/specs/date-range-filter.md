@@ -6,16 +6,16 @@ Agregar al dashboard dos inputs opcionales de fecha en su parte superior: fecha 
 
 ## Fuentes verificadas
 
-- ✅ `/docs` está disponible en `http://localhost:8000/docs` y `/openapi.json` describe los parámetros vivos.
+- ❓ No fue posible comprobar `/docs` ni `/openapi.json` en vivo en esta revisión: el servicio local en `localhost:8000` rechazó la conexión. Las etiquetas ✅ siguientes se refieren a la evidencia histórica de `api-evidence.md` y al código backend disponible, no a una verificación del servicio actual.
 - ✅ `/api/metrics/facets` existe y responde con `min_date` y `max_date`.
 - ✅ `/api/metrics` acepta `start_date` y `end_date` como parámetros opcionales de tipo fecha.
 - ✅ `/api/metrics/summary` acepta `start_date` y `end_date` opcionales.
-- ✅ `/api/metrics/categories/top` y `/api/metrics/alerts` también aceptan `start_date` y `end_date`.
+- ✅ `/api/metrics/categories/top` y `/api/metrics/alerts` también aceptan `start_date` y `end_date`, según el código y la evidencia histórica.
 - ✅ Live: `/api/metrics/facets` devolvió `min_date="2025-12-02"` y `max_date="2026-11-27"`.
 - ✅ Live: `GET /api/metrics?start_date=2026-01-01&end_date=2026-01-31` devolvió movimientos dentro de enero.
 - ✅ Live: `GET /api/metrics/summary?group_by=month&start_date=2026-01-01&end_date=2026-01-31` devolvió solo el periodo `2026-01`.
 - ❌ El frontend actual no incluye un filtro ni envía `start_date` o `end_date`; su fetch solo llama a `/api/metrics` sin query.
-- ❓ No está definido si los filtros deben conservarse al navegar o recargar la página.
+- ✅ Decisión propuesta: el filtro no persiste al navegar ni al recargar; se mantiene solo mientras la página está montada. Es un supuesto que debe confirmar el PM.
 
 ## Contrato de API
 
@@ -25,7 +25,7 @@ Agregar al dashboard dos inputs opcionales de fecha en su parte superior: fecha 
 GET /api/metrics/facets
 ```
 
-Respuesta verificada:
+✅ Respuesta histórica verificada en `api-evidence.md` y modelo disponible en backend. ❓ El OpenAPI en vivo no pudo comprobarse en esta revisión.
 
 ```typescript
 interface MetricsFacets {
@@ -53,13 +53,16 @@ interface MetricsFacets {
 GET /api/metrics?start_date=YYYY-MM-DD&end_date=YYYY-MM-DD
 ```
 
-Los parámetros `start_date` y `end_date` son opcionales. Cuando alguno se omite:
+✅ El endpoint y sus filtros constan en el código backend y la evidencia histórica.
 
-- Solo `start_date`: se incluyen movimientos desde esa fecha.
-- Solo `end_date`: se incluyen movimientos hasta esa fecha.
-- Ambos vacíos: se incluye todo el rango disponible.
+✅ Según la implementación y la evidencia histórica, `start_date` y `end_date` son opcionales. Cuando alguno se omite:
 
-El backend admite el formato de fecha ISO definido por OpenAPI como `string/date`.
+- ✅ Solo `start_date`: se incluyen movimientos desde esa fecha.
+- ✅ Solo `end_date`: se incluyen movimientos hasta esa fecha.
+- ✅ Ambos vacíos: se incluye todo el rango disponible.
+
+- ✅ El código declara fechas como tipo `date`, equivalente al formato `YYYY-MM-DD`.
+- ❓ No se pudo volver a comprobar el esquema vivo de OpenAPI en esta ejecución.
 
 ## Tipos TypeScript propuestos
 
@@ -175,6 +178,7 @@ No se debe implementar otra llamada si ambos inputs están vacíos.
 
 - `startDate > endDate` es un estado inválido y no debe enviarse a la API.
 - Mostrar validación junto al filtro.
+- ❌ No asumir que la API devuelve HTTP 422 para un rango invertido; el backend no valida explícitamente el orden de las fechas.
 - Mantener los últimos datos válidos hasta que el rango vuelva a ser válido o ambos campos se limpien.
 
 ## Contrato de datos
@@ -208,7 +212,8 @@ El estado puede residir en `App` inicialmente. Si se extrae un hook, el contrato
 | Cambio rápido de fechas | Evitar que una respuesta anterior reemplace una solicitud posterior. |
 | Facets falla | Permitir el uso con formato de fecha y validación de relación, sin rango disponible visible. |
 | Movimientos falla | Mostrar error de carga y conservar controles y rango seleccionado. |
-| API devuelve `422` por formato o rango inválido | Mostrar el mensaje de validación sin borrar el rango seleccionado. |
+| Rango invertido | ✅ Bloquearlo en la interfaz y no enviar la petición. ❓ No se confirmó en vivo el código HTTP de la API; no depender de un 422 para este caso. |
+| Fecha con formato inválido | Mostrar el error y conservar el valor seleccionado. ✅ El tipo `date` del backend valida el formato; ❓ no se verificó el HTTP actual. |
 
 ## Criterios de aceptación
 
@@ -231,7 +236,13 @@ El estado puede residir en `App` inicialmente. Si se extrae un hook, el contrato
 
 - Implementación de componentes o llamadas.
 - Cambios de endpoint.
-- Persistencia del rango en `localStorage`, URL o navegación.
+- Persistencia del rango en `localStorage`, URL o navegación; al recargar o navegar se restablece.
 - Filtros por categoría, operación o tipo de negocio.
 - Selección rápida de periodos, como “Últimos 30 días”.
 - Fechas relativas o timezone.
+
+## Supuestos a confirmar con el PM
+
+- El rango vive solo en memoria y se restablece al navegar o recargar.
+- Las fechas fuera de `min_date`/`max_date` globales se bloquean en la interfaz, aunque el servidor pudiera aceptar y devolver un conjunto vacío.
+- Un rango invertido no se envía; no se espera una validación HTTP del backend.
